@@ -16,7 +16,8 @@ class AnimatedCardStackView @JvmOverloads constructor(
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
-
+    private var isAnimating = false
+    private var animationStep = 0
     private var cardDataList: List<CardData> = emptyList()
     private val cards = mutableListOf<AnimatedCardView>()
     private var verticalDragOffset: Float = 0f
@@ -55,9 +56,7 @@ class AnimatedCardStackView @JvmOverloads constructor(
                 )
                 else {
                     handleHorizontalEnd(
-                        horizontalDragOffset,
-                        bottomCard = cards.last(),
-                        cardDataList
+                        horizontalDragOffset
                     )
                 }
                 Log.d("gesture_V_Scroll", "x $distanceX y $distanceY")
@@ -138,11 +137,14 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
-    private fun startCardSwapAnimation(bottomCard: AnimatedCardView, cardList: List<CardData>) {
-        // TODO: [Задание 5] Добавьте анимацию перетасовки карт
+    private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
+        if (isAnimating) return
+        isAnimating = true
+        animationStep = 1
         // На данном этапе просто быстро двигаем нижнюю карту наверх
-        cardDataList = reorderCards(cardDataList)
-        updateCardPositions()
+        setCards(reorderCards(cardDataList))
+        isAnimating = false
+        animationStep = 0
     }
 
     // Простая функция перестановки карт
@@ -152,12 +154,10 @@ class AnimatedCardStackView @JvmOverloads constructor(
 
     fun handleHorizontalEnd(
         horizontalDragOffset: Float,
-        bottomCard: AnimatedCardView,
-        cardList: List<CardData>
     ) {
         Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
         if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
-            startCardSwapAnimation(bottomCard = bottomCard, cardList)
+            startCardSwapAnimation(cards.firstOrNull() ?: return)
         }
     }
 
@@ -166,7 +166,4 @@ class AnimatedCardStackView @JvmOverloads constructor(
         if (verticalDragOffset < -minDragDistance) isRotated = false
         if (verticalDragOffset > minDragDistance) isRotated = true
     }
-    // TODO: [Задание 3] Добавьте обработку вертикальных свайпов (вверх/вниз)
-
-    // TODO: [Задание 4] Добавьте обработку горизонтальных свайпов (влево/вправо)
 }

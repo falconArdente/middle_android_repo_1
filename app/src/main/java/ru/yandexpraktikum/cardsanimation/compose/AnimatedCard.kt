@@ -23,7 +23,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import ru.yandexpraktikum.cardsanimation.model.CardData
-import ru.yandexpraktikum.cardsanimation.model.CardSwapAnimationState
 
 @Composable
 fun AnimatedCard(

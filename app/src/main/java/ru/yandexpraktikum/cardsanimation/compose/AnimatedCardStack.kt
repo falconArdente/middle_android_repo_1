@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -15,6 +17,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import ru.yandexpraktikum.cardsanimation.model.CardData
 
 private const val minDragDistance = 60f
+
+data class CardSwapAnimationState(
+    val isAnimating: Boolean = false,
+    val animationStep: Int = 0
+)
 
 /**
  * Метод для вычисления поворота карты в конкретной позиции
@@ -36,18 +43,16 @@ fun calculateCardRotation(
 @Composable
 fun AnimatedCardStack(cards: List<CardData>) {
     val cardCount = cards.size
+    var currentCards by remember { mutableStateOf(cards) }
     var isRotated by remember { mutableStateOf(false) }
-    var verticalDragOffset by remember { mutableStateOf(0f) }
-    var horizonalDragOffset by remember { mutableStateOf(0f) }
+    var verticalDragOffset by remember { mutableFloatStateOf(0f) }
+    var horizonalDragOffset by remember { mutableFloatStateOf(0f) }
+    var animationState by remember { mutableStateOf(CardSwapAnimationState()) }
+
 //    var firstCardIndex by remember { mutableStateOf(0) }
     Box(
         modifier = Modifier.pointerInput(Unit) {// на один проход
             detectDragGestures(onDragEnd = {
-                verticalDragOffset = 0f
-                horizonalDragOffset = 0f
-            }, onDrag = { pointerInputChange, offset ->
-                verticalDragOffset += offset.y
-                horizonalDragOffset += offset.x
                 val isVertical: Boolean = kotlin.math.abs(verticalDragOffset) > kotlin.math.abs(
                     horizonalDragOffset
                 )
@@ -57,16 +62,28 @@ fun AnimatedCardStack(cards: List<CardData>) {
                         isRotated = newValue
                     })
                 else {
-                    handleHorizontalDrag(horizonalDragOffset, cards)
+                    handleHorizontalDrag(
+                        horizonalDragOffset,
+                        currentCards = currentCards,
+                        onCardsReorder = { newCards ->
+                            currentCards = newCards
+                        })
                 }
-                Log.d("gesture_OD_offset ", offset.toString())
+                verticalDragOffset = 0f
+                horizonalDragOffset = 0f
+            }, onDrag = { _, offset ->
+                verticalDragOffset += offset.y
+                horizonalDragOffset += offset.x
+//                Log.d("gesture_OD_offset ", offset.toString())
             })
         },
         contentAlignment = Alignment.Center,
     ) {
-        cards.forEachIndexed { i, cardData ->
+        Log.d("gesture_Box", "recomposition")
+        currentCards.forEachIndexed { i, cardData ->
             key(cardData.imageResId) {
                 val targetRotation = calculateCardRotation(i, cardCount, isRotated)
+                Log.d("gesture_Id", cardData.imageResId.toString())
 
                 AnimatedCard(
                     cardIndex = i, targetRotation = targetRotation, cardData = cardData
@@ -83,11 +100,16 @@ fun handleVerticalDrag(verticalDragOffset: Float, changeRotation: (Boolean) -> U
     if (verticalDragOffset > minDragDistance) changeRotation(false)
 }
 
-fun handleHorizontalDrag(horizontalDragOffset: Float, cards: List<CardData>) {
-    Log.d("gesture_horizon", "")
-    if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) reorderCards(
-        cards
-    )
+fun handleHorizontalDrag(
+    horizontalDragOffset: Float,
+    currentCards: List<CardData>,
+    onCardsReorder: (newCards: List<CardData>) -> Unit
+) {
+
+    if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
+        val newCards = reorderCards(currentCards)
+        onCardsReorder(newCards)
+    }
 }
 
 // Простая функция перестановки карт
