@@ -1,5 +1,6 @@
 package ru.yandexpraktikum.cardsanimation.views
 
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -17,6 +18,8 @@ class AnimatedCardView @JvmOverloads constructor(
 
     val cardView: CardView
     private val cardImageView: ImageView
+    private var rotationObjectAnimator: ObjectAnimator? = null
+    private var rotationAngle = 0f
 
     init {
         LayoutInflater.from(context).inflate(R.layout.card_view, this, true)
@@ -42,11 +45,18 @@ class AnimatedCardView @JvmOverloads constructor(
         cardView.cardElevation = (4 + index * 1).toFloat() * resources.displayMetrics.density
     }
 
-    // TODO: [Задание 1] Добавьте методы для анимации
-    // Подсказка: используйте ObjectAnimator для плавной анимации
+    // Методы для анимации
 
-    // TODO: [Задание 1] Добавьте метод для анимации поворота карты (чтобы был плавный эффект раскрытия/закрытия колоды)
-    // fun animateToRotation(targetRotation: Float, duration: Long = 300) { ... }
+    fun animateToRotation(targetRotation: Float, duration: Long = 300) {
+        rotationObjectAnimator?.cancel()
+        rotationObjectAnimator = ObjectAnimator.ofFloat(
+            this, "rotation", rotation, targetRotation
+        ).apply {
+            this.duration = duration
+            addUpdateListener { rotationAngle = rotation }
+            start()
+        }
+    }
 
     // TODO: [Задание 5, шаг 1] Добавьте метод для анимации перетасовки карт (первым шагом нижняя карта двигается вправо)
     // fun moveCardRight(onComplete: (() -> Unit)? = null) { ... }

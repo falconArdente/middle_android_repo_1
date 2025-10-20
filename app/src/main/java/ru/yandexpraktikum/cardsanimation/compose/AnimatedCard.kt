@@ -1,6 +1,9 @@
 package ru.yandexpraktikum.cardsanimation.compose
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntOffsetAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -17,6 +20,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import ru.yandexpraktikum.cardsanimation.model.CardData
 import ru.yandexpraktikum.cardsanimation.model.CardSwapAnimationState
@@ -27,20 +31,19 @@ fun AnimatedCard(
     cardData: CardData,
     targetRotation: Float
 ) {
-// не уверен   var animationState by remember { mutableStateOf(CardSwapAnimationState()) }
     // TODO: [Задание 1] Добавьте анимацию поворота карты
-    // Подсказка: используйте animateFloatAsState для плавной анимации
-val animator= ValueAnimator.ofFloat(0f,targetRotation)
-    animator.duration=600L
-    animator.addUpdateListener { animation->
-        val
-    }
+    // для разворота/сворачивания карт
+    val animatedRotation by animateFloatAsState(
+        targetValue = targetRotation,
+        animationSpec = tween(durationMillis = 360),
+    )
+
     Card(
         modifier = Modifier
             .size(width = 100.dp, height = 160.dp)
             // TODO: [Задание 5] Добавьте анимацию карты при свайпе вправо или влево
             .graphicsLayer {
-                rotationZ = targetRotation
+                rotationZ = animatedRotation
                 transformOrigin = TransformOrigin(0.5f, 1.0f)
             },
         shape = RoundedCornerShape(16.dp),
