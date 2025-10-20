@@ -16,7 +16,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import ru.yandexpraktikum.cardsanimation.model.CardData
 
-private val minDragDistance = 120f
+private const val minDragDistance = 60f
 
 /**
  * Метод для вычисления поворота карты в конкретной позиции
@@ -51,6 +51,9 @@ fun AnimatedCardStack(cards: List<CardData>) {
                         Log.d("gesture_ODE", "")
                     },
                     onDrag = { pointerInputChange, offset ->
+                        val verticalDragOffset = offset.y
+                        if (verticalDragOffset < -minDragDistance) isRotated = true
+                        if (verticalDragOffset > minDragDistance) isRotated = false
                         Log.d("gesture_OD_offset ", offset.toString())
                     })
             },

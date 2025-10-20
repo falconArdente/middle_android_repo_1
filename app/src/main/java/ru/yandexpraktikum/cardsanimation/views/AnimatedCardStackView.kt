@@ -9,6 +9,8 @@ import android.view.MotionEvent
 import android.widget.FrameLayout
 import ru.yandexpraktikum.cardsanimation.model.CardData
 
+private const val minDragDistance = 60f
+
 class AnimatedCardStackView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -18,6 +20,10 @@ class AnimatedCardStackView @JvmOverloads constructor(
     private var cardDataList: List<CardData> = emptyList()
     private val cards = mutableListOf<AnimatedCardView>()
     private var isRotated = false
+        set(newValue) {
+            field = newValue
+            updateCardPositions()
+        }
     private val simpleGestureDetector =
         GestureDetector(context, object : SimpleOnGestureListener() {
             override fun onFling(
@@ -37,6 +43,9 @@ class AnimatedCardStackView @JvmOverloads constructor(
                 distanceX: Float,
                 distanceY: Float
             ): Boolean {
+                val verticalDragOffset = distanceY
+                if (verticalDragOffset < -minDragDistance) isRotated = true
+                if (verticalDragOffset > minDragDistance) isRotated = false
                 Log.d("gesture_V_Scroll", "x $distanceX y $distanceY")
                 return true
             }
