@@ -1,5 +1,6 @@
 package ru.yandexpraktikum.cardsanimation.compose
 
+import android.animation.ValueAnimator
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -7,6 +8,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -14,6 +19,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import ru.yandexpraktikum.cardsanimation.model.CardData
+import ru.yandexpraktikum.cardsanimation.model.CardSwapAnimationState
 
 @Composable
 fun AnimatedCard(
@@ -21,9 +27,14 @@ fun AnimatedCard(
     cardData: CardData,
     targetRotation: Float
 ) {
+// не уверен   var animationState by remember { mutableStateOf(CardSwapAnimationState()) }
     // TODO: [Задание 1] Добавьте анимацию поворота карты
     // Подсказка: используйте animateFloatAsState для плавной анимации
-
+val animator= ValueAnimator.ofFloat(0f,targetRotation)
+    animator.duration=600L
+    animator.addUpdateListener { animation->
+        val
+    }
     Card(
         modifier = Modifier
             .size(width = 100.dp, height = 160.dp)
