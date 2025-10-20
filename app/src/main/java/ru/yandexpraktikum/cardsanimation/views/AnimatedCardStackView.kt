@@ -2,6 +2,10 @@ package ru.yandexpraktikum.cardsanimation.views
 
 import android.content.Context
 import android.util.AttributeSet
+import android.util.Log
+import android.view.GestureDetector
+import android.view.GestureDetector.SimpleOnGestureListener
+import android.view.MotionEvent
 import android.widget.FrameLayout
 import ru.yandexpraktikum.cardsanimation.model.CardData
 
@@ -14,12 +18,41 @@ class AnimatedCardStackView @JvmOverloads constructor(
     private var cardDataList: List<CardData> = emptyList()
     private val cards = mutableListOf<AnimatedCardView>()
     private var isRotated = false
+    private val simpleGestureDetector =
+        GestureDetector(context, object : SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                Log.d("gesture_V_ODE", "Fling velX $velocityX Y $velocityY")
+
+                return true
+            }
+
+            override fun onScroll(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                distanceX: Float,
+                distanceY: Float
+            ): Boolean {
+                Log.d("gesture_V_Scroll", "x $distanceX y $distanceY")
+                return true
+            }
+        }
+        )
 
     init {
         this.setOnClickListener {
             isRotated = !isRotated
             updateCardPositions()
         }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        simpleGestureDetector.onTouchEvent(event)
+        return true
     }
 
     fun setCards(newCardDataList: List<CardData>) {
