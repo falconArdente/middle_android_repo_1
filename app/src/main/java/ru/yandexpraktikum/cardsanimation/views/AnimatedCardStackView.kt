@@ -19,6 +19,8 @@ class AnimatedCardStackView @JvmOverloads constructor(
 
     private var cardDataList: List<CardData> = emptyList()
     private val cards = mutableListOf<AnimatedCardView>()
+    private var verticalDragOffset: Float = 0f
+    private var horizontalDragOffset: Float = 0f
     private var isRotated = false
         set(newValue) {
             field = newValue
@@ -32,8 +34,8 @@ class AnimatedCardStackView @JvmOverloads constructor(
                 velocityX: Float,
                 velocityY: Float
             ): Boolean {
-                Log.d("gesture_V_ODE", "Fling velX $velocityX Y $velocityY")
-
+                verticalDragOffset = 0f
+                horizontalDragOffset = 0f
                 return true
             }
 
@@ -43,21 +45,26 @@ class AnimatedCardStackView @JvmOverloads constructor(
                 distanceX: Float,
                 distanceY: Float
             ): Boolean {
-                val verticalDragOffset = distanceY
-                if (verticalDragOffset < -minDragDistance) isRotated = true
-                if (verticalDragOffset > minDragDistance) isRotated = false
+                verticalDragOffset += distanceY
+                horizontalDragOffset += -distanceX
+                val isVertical: Boolean = kotlin.math.abs(verticalDragOffset) > kotlin.math.abs(
+                    horizontalDragOffset
+                )
+                if (isVertical) handleVerticalEnd(
+                    verticalDragOffset
+                )
+                else {
+                    handleHorizontalEnd(
+                        horizontalDragOffset,
+                        bottomCard = cards.last(),
+                        cardDataList
+                    )
+                }
                 Log.d("gesture_V_Scroll", "x $distanceX y $distanceY")
                 return true
             }
         }
         )
-
-    init {
-        this.setOnClickListener {
-            isRotated = !isRotated
-            updateCardPositions()
-        }
-    }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         simpleGestureDetector.onTouchEvent(event)
@@ -120,7 +127,6 @@ class AnimatedCardStackView @JvmOverloads constructor(
             cardView.pivotX = cardWidth / 2f
             cardView.pivotY = cardHeight
 
-            // TODO: [Задание 1] Замените на метод, который анимирует движение карты
             cardView.animateToRotation(targetRotation)
         }
     }
@@ -132,20 +138,34 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
-    private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
+    private fun startCardSwapAnimation(bottomCard: AnimatedCardView, cardList: List<CardData>) {
         // TODO: [Задание 5] Добавьте анимацию перетасовки карт
         // На данном этапе просто быстро двигаем нижнюю карту наверх
         cardDataList = reorderCards(cardDataList)
-        setupCards()
+        updateCardPositions()
     }
 
     // Простая функция перестановки карт
     fun reorderCards(cards: List<CardData>): List<CardData> {
         return cards.drop(1) + cards.first()
     }
-    // TODO: [Задание 2] Добавьте обработку жестов
-    // Подсказка: Используйте GestureDetector с методом onFling для обработки свайпов
 
+    fun handleHorizontalEnd(
+        horizontalDragOffset: Float,
+        bottomCard: AnimatedCardView,
+        cardList: List<CardData>
+    ) {
+        Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
+        if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
+            startCardSwapAnimation(bottomCard = bottomCard, cardList)
+        }
+    }
+
+    fun handleVerticalEnd(verticalDragOffset: Float) {
+        Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
+        if (verticalDragOffset < -minDragDistance) isRotated = false
+        if (verticalDragOffset > minDragDistance) isRotated = true
+    }
     // TODO: [Задание 3] Добавьте обработку вертикальных свайпов (вверх/вниз)
 
     // TODO: [Задание 4] Добавьте обработку горизонтальных свайпов (влево/вправо)

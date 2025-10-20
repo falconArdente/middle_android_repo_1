@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import ru.yandexpraktikum.cardsanimation.model.CardData
 
@@ -22,9 +20,7 @@ private const val minDragDistance = 60f
  * Метод для вычисления поворота карты в конкретной позиции
  */
 fun calculateCardRotation(
-    cardIndex: Int,
-    cardCount: Int,
-    isRotated: Boolean
+    cardIndex: Int, cardCount: Int, isRotated: Boolean
 ): Float {
     if (cardCount <= 1) return 0f
 
@@ -41,22 +37,31 @@ fun calculateCardRotation(
 fun AnimatedCardStack(cards: List<CardData>) {
     val cardCount = cards.size
     var isRotated by remember { mutableStateOf(false) }
-
+    var verticalDragOffset by remember { mutableStateOf(0f) }
+    var horizonalDragOffset by remember { mutableStateOf(0f) }
+//    var firstCardIndex by remember { mutableStateOf(0) }
     Box(
-        modifier = Modifier
-            .pointerInput(Unit) {// на один проход
-                detectDragGestures(
-                    onDragEnd = {
-//                    calculateDragAction()
-                        Log.d("gesture_ODE", "")
-                    },
-                    onDrag = { pointerInputChange, offset ->
-                        val verticalDragOffset = offset.y
-                        if (verticalDragOffset < -minDragDistance) isRotated = true
-                        if (verticalDragOffset > minDragDistance) isRotated = false
-                        Log.d("gesture_OD_offset ", offset.toString())
+        modifier = Modifier.pointerInput(Unit) {// на один проход
+            detectDragGestures(onDragEnd = {
+                verticalDragOffset = 0f
+                horizonalDragOffset = 0f
+            }, onDrag = { pointerInputChange, offset ->
+                verticalDragOffset += offset.y
+                horizonalDragOffset += offset.x
+                val isVertical: Boolean = kotlin.math.abs(verticalDragOffset) > kotlin.math.abs(
+                    horizonalDragOffset
+                )
+                if (isVertical) handleVerticalDrag(
+                    verticalDragOffset,
+                    changeRotation = { newValue ->
+                        isRotated = newValue
                     })
-            },
+                else {
+                    handleHorizontalDrag(horizonalDragOffset, cards)
+                }
+                Log.d("gesture_OD_offset ", offset.toString())
+            })
+        },
         contentAlignment = Alignment.Center,
     ) {
         cards.forEachIndexed { i, cardData ->
@@ -64,9 +69,7 @@ fun AnimatedCardStack(cards: List<CardData>) {
                 val targetRotation = calculateCardRotation(i, cardCount, isRotated)
 
                 AnimatedCard(
-                    cardIndex = i,
-                    targetRotation = targetRotation,
-                    cardData = cardData
+                    cardIndex = i, targetRotation = targetRotation, cardData = cardData
                     // TODO: [Задание 5] Здесь добавьте параметры анимации карты
                 )
             }
@@ -74,11 +77,21 @@ fun AnimatedCardStack(cards: List<CardData>) {
     }
 }
 
-fun calculateDragAction(isVertical: Boolean) {
+fun handleVerticalDrag(verticalDragOffset: Float, changeRotation: (Boolean) -> Unit) {
+    Log.d("gesture_ODE", "")
+    if (verticalDragOffset < -minDragDistance) changeRotation(true)
+    if (verticalDragOffset > minDragDistance) changeRotation(false)
+}
 
+fun handleHorizontalDrag(horizontalDragOffset: Float, cards: List<CardData>) {
+    Log.d("gesture_horizon", "")
+    if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) reorderCards(
+        cards
+    )
 }
 
 // Простая функция перестановки карт
 fun reorderCards(cards: List<CardData>): List<CardData> {
+    Log.d("gesture_Com ", "reorder")
     return cards.drop(1) + cards.first()
 }
