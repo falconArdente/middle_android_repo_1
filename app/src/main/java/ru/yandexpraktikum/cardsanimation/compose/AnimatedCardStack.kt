@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -64,10 +63,12 @@ fun AnimatedCardStack(cards: List<CardData>) {
                 else {
                     handleHorizontalDrag(
                         horizonalDragOffset,
-                        currentCards = currentCards,
-                        onCardsReorder = { newCards ->
-                            currentCards = newCards
-                        })
+                        onCardsReorder = {
+                            Log.d("gesture_Box", "onCardsReorder")
+                            animationState =
+                                animationState.copy(animationStep = 1, isAnimating = true)
+                        }
+                    )
                 }
                 verticalDragOffset = 0f
                 horizonalDragOffset = 0f
@@ -83,10 +84,23 @@ fun AnimatedCardStack(cards: List<CardData>) {
         currentCards.forEachIndexed { i, cardData ->
             key(cardData.imageResId) {
                 val targetRotation = calculateCardRotation(i, cardCount, isRotated)
-                Log.d("gesture_Id", cardData.imageResId.toString())
 
                 AnimatedCard(
-                    cardIndex = i, targetRotation = targetRotation, cardData = cardData
+                    cardIndex = i,
+                    cardData = cardData,
+                    targetRotation = targetRotation,
+                    isAnimating = animationState.isAnimating,
+                    animationStep = animationState.animationStep,
+                    onAnimationStepComplete = { stepDone ->
+//                        when (stepDone) {
+//                            in 1..2 -> animationState =
+//                                animationState.copy(animationStep = animationState.animationStep + 1)
+//
+//                            else -> animationState =
+//                                CardSwapAnimationState(isAnimating = false, animationStep = 0)
+//                        }
+                    }
+
                     // TODO: [Задание 5] Здесь добавьте параметры анимации карты
                 )
             }
@@ -102,13 +116,10 @@ fun handleVerticalDrag(verticalDragOffset: Float, changeRotation: (Boolean) -> U
 
 fun handleHorizontalDrag(
     horizontalDragOffset: Float,
-    currentCards: List<CardData>,
-    onCardsReorder: (newCards: List<CardData>) -> Unit
+    onCardsReorder: () -> Unit
 ) {
-
     if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
-        val newCards = reorderCards(currentCards)
-        onCardsReorder(newCards)
+        onCardsReorder.invoke()
     }
 }
 

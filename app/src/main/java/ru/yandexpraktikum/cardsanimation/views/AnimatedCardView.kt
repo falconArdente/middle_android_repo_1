@@ -1,5 +1,7 @@
 package ru.yandexpraktikum.cardsanimation.views
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
@@ -46,7 +48,9 @@ class AnimatedCardView @JvmOverloads constructor(
     }
 
     // Методы для анимации
-
+    /**
+     * Под раскрытие/сворачивание веера колоды
+     */
     fun animateToRotation(targetRotation: Float, duration: Long = 300) {
         rotationObjectAnimator?.cancel()
         rotationObjectAnimator = ObjectAnimator.ofFloat(
@@ -58,8 +62,34 @@ class AnimatedCardView @JvmOverloads constructor(
         }
     }
 
-    // TODO: [Задание 5, шаг 1] Добавьте метод для анимации перетасовки карт (первым шагом нижняя карта двигается вправо)
-    // fun moveCardRight(onComplete: (() -> Unit)? = null) { ... }
+    /**
+     * 1 шаг
+     */
+    fun moveCardRight(onComplete: (() -> Unit)? = null) {
+        val moveDistance = 50f * resources.displayMetrics.density
+        val currentRotationRad = Math.toRadians(rotation.toDouble())
+
+        val deltaX = moveDistance * Math.cos(currentRotationRad).toFloat()
+        val deltaY = moveDistance * Math.sin(currentRotationRad).toFloat()
+
+        val currentX = this.x
+        val currentY = this.y
+
+        val animatorX = ObjectAnimator.ofFloat(this, "x", currentX, currentX + deltaX)
+        val animatorY = ObjectAnimator.ofFloat(this, "y", currentY, currentY + deltaY)
+
+        val animatorSet = android.animation.AnimatorSet().apply {
+            playTogether(animatorX, animatorY)
+            duration = 300
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    onComplete?.invoke()
+                }
+            })
+        }
+
+        animatorSet.start()
+    }
 
     // TODO: [Задание 5, шаг 2] Добавьте метод для анимации выдвижения нижней карты наверх
     // fun moveCardToTop(onComplete: (() -> Unit)? = null) { ... }

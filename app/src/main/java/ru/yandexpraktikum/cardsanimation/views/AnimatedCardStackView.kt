@@ -1,5 +1,8 @@
 package ru.yandexpraktikum.cardsanimation.views
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.util.Log
@@ -137,14 +140,18 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * По конкретной карте
+     */
     private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
         if (isAnimating) return
         isAnimating = true
         animationStep = 1
-        // На данном этапе просто быстро двигаем нижнюю карту наверх
-        setCards(reorderCards(cardDataList))
-        isAnimating = false
-        animationStep = 0
+        // Сдвиг вправо
+        bottomCard.moveCardRight {
+            isAnimating = false
+            animationStep = 0
+        }
     }
 
     // Простая функция перестановки карт
@@ -166,4 +173,5 @@ class AnimatedCardStackView @JvmOverloads constructor(
         if (verticalDragOffset < -minDragDistance) isRotated = false
         if (verticalDragOffset > minDragDistance) isRotated = true
     }
+
 }
