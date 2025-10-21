@@ -149,29 +149,39 @@ class AnimatedCardStackView @JvmOverloads constructor(
         animationStep = 1
         // Сдвиг вправо
         bottomCard.moveCardRight {
-            isAnimating = false
-            animationStep = 0
+            animationStep = 2
+            moveCardToTop(bottomCard)
+            bottomCard.moveCardToTop {
+                isAnimating = false
+                animationStep = 0
+            }
         }
-    }
+}
 
-    // Простая функция перестановки карт
-    fun reorderCards(cards: List<CardData>): List<CardData> {
-        return cards.drop(1) + cards.first()
-    }
+// Простая функция перестановки карт
+fun reorderCards(cards: List<CardData>): List<CardData> {
+    return cards.drop(1) + cards.first()
+}
 
-    fun handleHorizontalEnd(
-        horizontalDragOffset: Float,
-    ) {
-        Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
-        if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
-            startCardSwapAnimation(cards.firstOrNull() ?: return)
-        }
-    }
+private fun moveCardToTop(bottomCard: AnimatedCardView) {
+    bottomCard.bringToFront()
+    val maxElevation = (4 + cards.size + 20).toFloat() * resources.displayMetrics.density
+    bottomCard.cardView.cardElevation = maxElevation
+}
 
-    fun handleVerticalEnd(verticalDragOffset: Float) {
-        Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
-        if (verticalDragOffset < -minDragDistance) isRotated = false
-        if (verticalDragOffset > minDragDistance) isRotated = true
+fun handleHorizontalEnd(
+    horizontalDragOffset: Float,
+) {
+    Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
+    if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
+        startCardSwapAnimation(cards.firstOrNull() ?: return)
     }
+}
+
+fun handleVerticalEnd(verticalDragOffset: Float) {
+    Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
+    if (verticalDragOffset < -minDragDistance) isRotated = false
+    if (verticalDragOffset > minDragDistance) isRotated = true
+}
 
 }

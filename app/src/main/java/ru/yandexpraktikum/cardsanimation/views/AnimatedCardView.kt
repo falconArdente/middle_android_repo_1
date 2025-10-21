@@ -2,6 +2,7 @@ package ru.yandexpraktikum.cardsanimation.views
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
@@ -92,8 +93,28 @@ class AnimatedCardView @JvmOverloads constructor(
     }
 
     // TODO: [Задание 5, шаг 2] Добавьте метод для анимации выдвижения нижней карты наверх
-    // fun moveCardToTop(onComplete: (() -> Unit)? = null) { ... }
+    fun moveCardToTop(onComplete: (() -> Unit)? = null) {
+        val parent = parent as? FrameLayout ?: return
+        val width = 100f * resources.displayMetrics.density
+        val height = 160f * resources.displayMetrics.density
+        val horizontalCenter = parent.width / 2f - width / 2f
+        val verticalCenter = parent.height / 2f - height / 2f
 
+        val horizontalAnimator = ObjectAnimator.ofFloat(this, "x", x, horizontalCenter)
+        val verticalAnimator = ObjectAnimator.ofFloat(this, "y", y, verticalCenter)
+
+        val animatorSet = AnimatorSet().apply {
+            playTogether(horizontalAnimator, verticalAnimator)
+            duration = 300
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    onComplete?.invoke()
+                }
+            })
+        }
+
+        animatorSet.start()
+    }
     // TODO: [Задание 5, шаг 3] Добавьте анимацию перемещения всей колоды карты в желаемую позицию
     // fun adjustToFinalPosition(finalRotation: Float, finalZOrder: Int, onComplete: (() -> Unit)? = null) { ... }
 } 

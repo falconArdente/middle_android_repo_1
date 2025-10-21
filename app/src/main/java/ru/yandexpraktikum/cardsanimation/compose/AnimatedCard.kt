@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import ru.yandexpraktikum.cardsanimation.model.CardData
 import kotlin.math.cos
 import kotlin.math.sin
@@ -39,31 +40,41 @@ fun AnimatedCard(
     )
 
     val animatedTranslationX by animateFloatAsState(
-        targetValue = if (isAnimating && animationStep == 1) {
-            val moveDistance = with(LocalDensity.current) { 50.dp.toPx() }
-            val rotationRad = Math.toRadians(targetRotation.toDouble())
-            moveDistance * cos(rotationRad).toFloat()
-        } else 0f,
+        targetValue = when {
+            isAnimating && animationStep == 1 -> {
+                val moveDistance = with(LocalDensity.current) { 50.dp.toPx() }
+                val rotationRad = Math.toRadians(targetRotation.toDouble())
+                moveDistance * cos(rotationRad).toFloat()
+            }
+
+            isAnimating && animationStep == 2 -> 0f
+            else -> 0f
+        },
         animationSpec = tween(durationMillis = 300),
         finishedListener = {
-            if (isAnimating && animationStep == 1) onAnimationStepComplete?.invoke(
-                1
-            )
+            if (isAnimating && animationStep in 1..2 && cardIndex == 0) {
+                onAnimationStepComplete?.invoke(animationStep)
+            }
         },
         label = "translationX"
     )
     val animatedTranslationY by animateFloatAsState(
-        targetValue = if (isAnimating && animationStep == 1) {
-            val moveDistance = with(LocalDensity.current) { 50.dp.toPx() }
-            val rotationRad = Math.toRadians(targetRotation.toDouble())
-            moveDistance * sin(rotationRad).toFloat()
-        } else 0f,
-        animationSpec = tween(durationMillis = 300),
-        finishedListener = {
-            if (isAnimating && animationStep == 1) onAnimationStepComplete?.invoke(1)
+        targetValue = when {
+            isAnimating && animationStep == 1 -> {
+                val moveDistance = with(LocalDensity.current) { 50.dp.toPx() }
+                val rotationRad = Math.toRadians(targetRotation.toDouble())
+                moveDistance * sin(rotationRad).toFloat()
+            }
+
+            isAnimating && animationStep == 2 -> 0f
+            else -> 0f
         },
+        animationSpec = tween(durationMillis = 300),
         label = "translationY"
     )
+
+    val isElevated: Boolean = isAnimating && animationStep >= 2 && cardIndex == 0
+
     Log.d("gesture_card_stage", animationStep.toString())
     Log.d("gesture_is_animating", isAnimating.toString())
     Card(
@@ -78,6 +89,12 @@ fun AnimatedCard(
                     if (isAnimating && cardIndex == 0) animatedTranslationX else 0f
                 translationY =
                     if (isAnimating && cardIndex == 0) animatedTranslationY else 0f
+            }
+            .let { modifier ->
+                if (isElevated) {
+                    Log.d("gesture_is_elvating", "is_elevating")
+                    modifier.zIndex(1000f)
+                } else modifier
             },
         shape = RoundedCornerShape(16.dp),
         elevation = CardDefaults.cardElevation(

@@ -92,13 +92,11 @@ fun AnimatedCardStack(cards: List<CardData>) {
                     isAnimating = animationState.isAnimating,
                     animationStep = animationState.animationStep,
                     onAnimationStepComplete = { stepDone ->
-//                        when (stepDone) {
-//                            in 1..2 -> animationState =
-//                                animationState.copy(animationStep = animationState.animationStep + 1)
-//
-//                            else -> animationState =
-//                                CardSwapAnimationState(isAnimating = false, animationStep = 0)
-//                        }
+                        animationState = when (stepDone) {
+                            in 1..2 -> animationState.copy(animationStep = animationState.animationStep + 1)
+
+                            else -> CardSwapAnimationState(isAnimating = false, animationStep = 0)
+                        }
                     }
 
                     // TODO: [Задание 5] Здесь добавьте параметры анимации карты
