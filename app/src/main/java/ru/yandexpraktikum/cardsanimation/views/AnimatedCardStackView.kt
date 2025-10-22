@@ -1,11 +1,7 @@
 package ru.yandexpraktikum.cardsanimation.views
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
-import android.util.Log
 import android.view.GestureDetector
 import android.view.GestureDetector.SimpleOnGestureListener
 import android.view.MotionEvent
@@ -25,10 +21,18 @@ class AnimatedCardStackView @JvmOverloads constructor(
     private val cards = mutableListOf<AnimatedCardView>()
     private var verticalDragOffset: Float = 0f
     private var horizontalDragOffset: Float = 0f
+
+    /**
+     * Запускает анимацию разворота/сворачивания карт
+     */
     private var isRotated = false
         set(newValue) {
-            field = newValue
-            updateCardPositions()
+            if (!isAnimating) {
+                isAnimating = true
+                field = newValue
+                updateCardPositions()
+                isAnimating = false
+            }
         }
     private val simpleGestureDetector =
         GestureDetector(context, object : SimpleOnGestureListener() {
@@ -62,7 +66,6 @@ class AnimatedCardStackView @JvmOverloads constructor(
                         horizontalDragOffset
                     )
                 }
-                Log.d("gesture_V_Scroll", "x $distanceX y $distanceY")
                 return true
             }
         }
@@ -140,7 +143,9 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
-
+    /**
+     * Анимация замены карты
+     */
     private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
         if (isAnimating) return
         isAnimating = true
@@ -157,6 +162,7 @@ class AnimatedCardStackView @JvmOverloads constructor(
                 animateAllCardsToFinalPositions()
             }
         }
+        isAnimating = false
     }
 
     private fun animateAllCardsToFinalPositions() {
@@ -217,16 +223,13 @@ class AnimatedCardStackView @JvmOverloads constructor(
     fun handleHorizontalEnd(
         horizontalDragOffset: Float,
     ) {
-        Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
         if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
             startCardSwapAnimation(cards.firstOrNull() ?: return)
         }
     }
 
     fun handleVerticalEnd(verticalDragOffset: Float) {
-        Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
         if (verticalDragOffset < -minDragDistance) isRotated = false
         if (verticalDragOffset > minDragDistance) isRotated = true
     }
-
 }

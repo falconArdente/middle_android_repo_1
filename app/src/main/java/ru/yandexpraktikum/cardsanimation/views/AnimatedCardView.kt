@@ -64,7 +64,7 @@ class AnimatedCardView @JvmOverloads constructor(
     }
 
     /**
-     * 1 шаг
+     * 1 шаг анимации замены карты
      */
     fun moveCardRight(onComplete: (() -> Unit)? = null) {
         val moveDistance = 50f * resources.displayMetrics.density
@@ -93,7 +93,7 @@ class AnimatedCardView @JvmOverloads constructor(
     }
 
     /**
-     * 2 шаг
+     * 2 шаг анимации замены карты
      */
     fun moveCardToTop(onComplete: (() -> Unit)? = null) {
         val parent = parent as? FrameLayout ?: return
@@ -119,7 +119,7 @@ class AnimatedCardView @JvmOverloads constructor(
     }
 
     /**
-     * 3 шаг
+     * 3 шаг анимации замены карты
      */
     fun adjustToFinalPosition(
         finalRotation: Float,
@@ -127,7 +127,7 @@ class AnimatedCardView @JvmOverloads constructor(
         onComplete: (() -> Unit)? = null
     ) {
         ObjectAnimator.ofFloat(this, "rotation", rotation, finalRotation).apply {
-            duration = 300
+            duration = 800
             addListener(object : AnimatorListenerAdapter() {
                 override fun onAnimationEnd(animation: Animator) {
                     setStackPosition(finalZOrder)

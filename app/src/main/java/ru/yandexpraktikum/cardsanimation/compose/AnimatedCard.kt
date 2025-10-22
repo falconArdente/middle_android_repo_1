@@ -1,6 +1,5 @@
 package ru.yandexpraktikum.cardsanimation.compose
 
-import android.util.Log
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -23,7 +22,6 @@ import ru.yandexpraktikum.cardsanimation.model.CardData
 import kotlin.math.cos
 import kotlin.math.sin
 
-
 @Composable
 fun AnimatedCard(
     cardIndex: Int,
@@ -35,20 +33,12 @@ fun AnimatedCard(
     onAnimationStepComplete: ((Int) -> Unit)? = null,
     onAnimationComplete: (() -> Unit)? = null,
 ) {
-    // для разворота/сворачивания карт
     val animatedRotation by animateFloatAsState(
-        targetValue = when {
-            animationStep == 3 -> finalRotation
-            isAnimating -> targetRotation
-            else -> targetRotation
-        },
-        animationSpec = tween(durationMillis = if (animationStep == 3) 300 else 800),
-        finishedListener = {
-            if (animationStep == 3 && isAnimating) onAnimationComplete?.invoke()
-        },
-        label = "rotation"
+        targetValue = if (animationStep == 3) finalRotation else targetRotation,
+        animationSpec = tween(durationMillis = if (animationStep == 3 && isAnimating) 800 else 300),
+        finishedListener = { if (animationStep == 3 && isAnimating) onAnimationComplete?.invoke() },
+        label = "rotation"// для отладки
     )
-// для вывода карты на первом этапе и выхода в центр на втором
     val animatedTranslationX by animateFloatAsState(
         targetValue = when {
             isAnimating && animationStep == 1 -> {
@@ -83,14 +73,12 @@ fun AnimatedCard(
         label = "translationY"
     )
 
-    val isElevated: Boolean = isAnimating && (animationStep == 2 && cardIndex == 0 ||animationStep == 3 && cardIndex == 3)
-
-    Log.d("gesture_card_stage", animationStep.toString())
-    Log.d("gesture_is_animating", isAnimating.toString())
+    val isElevated: Boolean = isAnimating &&
+            (animationStep == 2 && cardIndex == 0 ||
+                    animationStep == 3 && cardIndex == 3)
     Card(
         modifier = Modifier
             .size(width = 100.dp, height = 160.dp)
-            // TODO: [Задание 5] Добавьте анимацию карты при свайпе вправо или влево
             .graphicsLayer {
                 rotationZ = animatedRotation
                 transformOrigin = TransformOrigin(0.5f, 1.0f)
@@ -102,7 +90,6 @@ fun AnimatedCard(
             }
             .let { modifier ->
                 if (isElevated) {
-                    Log.d("gesture_is_elvating", "is_elevating")
                     modifier.zIndex(1000f)
                 } else modifier
             },

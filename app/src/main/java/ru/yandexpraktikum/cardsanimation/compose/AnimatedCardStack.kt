@@ -39,8 +39,11 @@ fun calculateCardRotation(
     }
 }
 
+/**
+ * Метод для вычисления поворота карты на финальном этапе перестановки
+ */
 fun calculateFinalRotation(cardIndex: Int, cardCount: Int, isRotated: Boolean): Float {
-    Log.d("gesture_","finalRotation")
+    Log.d("gesture_", "finalRotation")
     return if (isRotated) {
         val angleStep = if (cardCount > 1) 180f / (cardCount - 1) else 0f
         90f - (cardIndex * angleStep)
@@ -50,12 +53,17 @@ fun calculateFinalRotation(cardIndex: Int, cardCount: Int, isRotated: Boolean): 
     }
 }
 
+/**
+ * Обрабатывает свайп вверх и вниз
+ */
 fun handleVerticalDrag(verticalDragOffset: Float, changeRotation: (Boolean) -> Unit) {
-    Log.d("gesture_ODE", "")
     if (verticalDragOffset < -minDragDistance) changeRotation(true)
     if (verticalDragOffset > minDragDistance) changeRotation(false)
 }
 
+/**
+ * Обрабатывает горизонтальный свайп
+ */
 fun handleHorizontalDrag(
     horizontalDragOffset: Float,
     onCardsReorder: () -> Unit
@@ -67,7 +75,6 @@ fun handleHorizontalDrag(
 
 // Простая функция перестановки карт
 fun reorderCards(cards: List<CardData>): List<CardData> {
-    Log.d("gesture_Com ", "reorder")
     return cards.drop(1) + cards.first()
 }
 
@@ -79,10 +86,8 @@ fun AnimatedCardStack(cards: List<CardData>) {
     var verticalDragOffset by remember { mutableFloatStateOf(0f) }
     var horizonalDragOffset by remember { mutableFloatStateOf(0f) }
     var animationState by remember { mutableStateOf(CardSwapAnimationState()) }
-
-//    var firstCardIndex by remember { mutableStateOf(0) }
     Box(
-        modifier = Modifier.pointerInput(Unit) {// на один проход
+        modifier = Modifier.pointerInput(Unit) {
             detectDragGestures(onDragEnd = {
                 val isVertical: Boolean = kotlin.math.abs(verticalDragOffset) > kotlin.math.abs(
                     horizonalDragOffset
@@ -90,15 +95,16 @@ fun AnimatedCardStack(cards: List<CardData>) {
                 if (isVertical) handleVerticalDrag(
                     verticalDragOffset,
                     changeRotation = { newValue ->
-                        isRotated = newValue
+                        if (!animationState.isAnimating) isRotated = newValue
                     })
                 else {
                     handleHorizontalDrag(
                         horizonalDragOffset,
                         onCardsReorder = {
-                            Log.d("gesture_Box", "onCardsReorder")
-                            animationState =
-                                animationState.copy(animationStep = 1, isAnimating = true)
+                            if (!animationState.isAnimating) {
+                                animationState =
+                                    animationState.copy(animationStep = 1, isAnimating = true)
+                            }
                         }
                     )
                 }
@@ -107,18 +113,14 @@ fun AnimatedCardStack(cards: List<CardData>) {
             }, onDrag = { _, offset ->
                 verticalDragOffset += offset.y
                 horizonalDragOffset += offset.x
-//                Log.d("gesture_OD_offset ", offset.toString())
             })
         },
         contentAlignment = Alignment.Center,
     ) {
-
-        Log.d("gesture_Box", "recomposition")
         currentCards.forEachIndexed { i, cardData ->
             key(cardData.imageResId) {
                 val targetRotation = calculateCardRotation(i, cardCount, isRotated)
                 val finalRotation = calculateFinalRotation(i, cardCount, isRotated)
-
                 AnimatedCard(
                     cardIndex = i,
                     cardData = cardData,
@@ -129,20 +131,15 @@ fun AnimatedCardStack(cards: List<CardData>) {
                     onAnimationStepComplete = { stepDone ->
                         when (stepDone) {
                             1 -> animationState = animationState.copy(animationStep = 2)
-                            2 ->{
+                            2 -> {
                                 animationState = animationState.copy(animationStep = 3)
                                 currentCards = reorderCards(currentCards).toMutableList()
                             }
-                            3 -> {
-
-                                animationState = CardSwapAnimationState(animationStep = 0, isAnimating = false)
-                            }
-
-//                            else -> animationState = CardSwapAnimationState(animationStep = 0, isAnimating = true)
                         }
                     },
                     onAnimationComplete = {
-                        CardSwapAnimationState(animationStep = 0, isAnimating = false)
+                        animationState =
+                            CardSwapAnimationState(animationStep = 0, isAnimating = false)
                     }
                 )
             }
