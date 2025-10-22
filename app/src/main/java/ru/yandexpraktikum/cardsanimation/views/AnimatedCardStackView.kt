@@ -2,18 +2,79 @@ package ru.yandexpraktikum.cardsanimation.views
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.GestureDetector
+import android.view.GestureDetector.SimpleOnGestureListener
+import android.view.MotionEvent
 import android.widget.FrameLayout
 import ru.yandexpraktikum.cardsanimation.model.CardData
+
+private const val minDragDistance = 60f
 
 class AnimatedCardStackView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
 ) : FrameLayout(context, attrs, defStyleAttr) {
-
+    private var isAnimating = false
+    private var animationStep = 0
     private var cardDataList: List<CardData> = emptyList()
     private val cards = mutableListOf<AnimatedCardView>()
+    private var verticalDragOffset: Float = 0f
+    private var horizontalDragOffset: Float = 0f
+
+    /**
+     * Запускает анимацию разворота/сворачивания карт
+     */
     private var isRotated = false
+        set(newValue) {
+            if (!isAnimating) {
+                isAnimating = true
+                field = newValue
+                updateCardPositions()
+                isAnimating = false
+            }
+        }
+    private val simpleGestureDetector =
+        GestureDetector(context, object : SimpleOnGestureListener() {
+            override fun onFling(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                velocityX: Float,
+                velocityY: Float
+            ): Boolean {
+                verticalDragOffset = 0f
+                horizontalDragOffset = 0f
+                return true
+            }
+
+            override fun onScroll(
+                e1: MotionEvent?,
+                e2: MotionEvent,
+                distanceX: Float,
+                distanceY: Float
+            ): Boolean {
+                verticalDragOffset += distanceY
+                horizontalDragOffset += -distanceX
+                val isVertical: Boolean = kotlin.math.abs(verticalDragOffset) > kotlin.math.abs(
+                    horizontalDragOffset
+                )
+                if (isVertical) handleVerticalEnd(
+                    verticalDragOffset
+                )
+                else {
+                    handleHorizontalEnd(
+                        horizontalDragOffset
+                    )
+                }
+                return true
+            }
+        }
+        )
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        simpleGestureDetector.onTouchEvent(event)
+        return true
+    }
 
     fun setCards(newCardDataList: List<CardData>) {
         cardDataList = newCardDataList
@@ -71,8 +132,7 @@ class AnimatedCardStackView @JvmOverloads constructor(
             cardView.pivotX = cardWidth / 2f
             cardView.pivotY = cardHeight
 
-            // TODO: [Задание 1] Замените на метод, который анимирует движение карты
-            cardView.rotation = targetRotation
+            cardView.animateToRotation(targetRotation)
         }
     }
 
@@ -83,21 +143,93 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Анимация замены карты
+     */
     private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
-        // TODO: [Задание 5] Добавьте анимацию перетасовки карт
-        // На данном этапе просто быстро двигаем нижнюю карту наверх
-        cardDataList = reorderCards(cardDataList)
-        setupCards()
+        if (isAnimating) return
+        isAnimating = true
+        animationStep = 1
+        // Сдвиг вправо
+        bottomCard.moveCardRight {
+            animationStep = 2
+            // Подъём поверх и переод в центральную
+            moveCardToTop(bottomCard)
+            bottomCard.moveCardToTop {
+                //Завершающая
+                animationStep = 3
+                reorderCardsData()
+                animateAllCardsToFinalPositions()
+            }
+        }
+        isAnimating = false
     }
 
-    // Простая функция перестановки карт
-    fun reorderCards(cards: List<CardData>): List<CardData> {
-        return cards.drop(1) + cards.first()
+    private fun animateAllCardsToFinalPositions() {
+        var completedAnimations = 0
+        val totalAnimations = cards.size
+
+        cards.forEachIndexed { index, cardView ->
+            val finalRotation = calculateFinalRotation(index)
+
+            cardView.adjustToFinalPosition(finalRotation, index) {
+                completedAnimations++
+                if (completedAnimations == totalAnimations) {
+                    finalizeCardPositions()
+                }
+            }
+        }
     }
-    // TODO: [Задание 2] Добавьте обработку жестов
-    // Подсказка: Используйте GestureDetector с методом onFling для обработки свайпов
 
-    // TODO: [Задание 3] Добавьте обработку вертикальных свайпов (вверх/вниз)
+    private fun calculateFinalRotation(cardIndex: Int): Float {
+        val cardCount = cards.size
+        return if (isRotated) {
+            val angleStep = if (cardCount > 1) 180f / (cardCount - 1) else 0f
+            90f - (cardIndex * angleStep)
+        } else {
+            val angleStep = if (cardCount > 1) 45f / (cardCount - 1) else 0f
+            22.5f - (cardIndex * angleStep)
+        }
+    }
 
-    // TODO: [Задание 4] Добавьте обработку горизонтальных свайпов (влево/вправо)
+    private fun finalizeCardPositions() {
+        cards.forEachIndexed { index, card ->
+            card.setStackPosition(index)
+            val correctRotation = calculateFinalRotation(index)
+            card.rotation = correctRotation
+        }
+        isAnimating = false
+        animationStep = 0
+    }
+
+    private fun reorderCardsData() {
+        val reorderedCards = cardDataList.drop(1) + cardDataList.first()
+        cardDataList = reorderedCards
+
+        val bottomCardView = cards.removeAt(0)
+        cards.add(bottomCardView)
+
+        cards.forEachIndexed { index, cardView ->
+            cardView.setCardData(cardDataList[index])
+        }
+    }
+
+    private fun moveCardToTop(bottomCard: AnimatedCardView) {
+        bottomCard.bringToFront()
+        val maxElevation = (4 + cards.size + 20).toFloat() * resources.displayMetrics.density
+        bottomCard.cardView.cardElevation = maxElevation
+    }
+
+    fun handleHorizontalEnd(
+        horizontalDragOffset: Float,
+    ) {
+        if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
+            startCardSwapAnimation(cards.firstOrNull() ?: return)
+        }
+    }
+
+    fun handleVerticalEnd(verticalDragOffset: Float) {
+        if (verticalDragOffset < -minDragDistance) isRotated = false
+        if (verticalDragOffset > minDragDistance) isRotated = true
+    }
 }

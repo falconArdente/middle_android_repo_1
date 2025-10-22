@@ -1,5 +1,9 @@
 package ru.yandexpraktikum.cardsanimation.views
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.view.LayoutInflater
@@ -17,6 +21,8 @@ class AnimatedCardView @JvmOverloads constructor(
 
     val cardView: CardView
     private val cardImageView: ImageView
+    private var rotationObjectAnimator: ObjectAnimator? = null
+    private var rotationAngle = 0f
 
     init {
         LayoutInflater.from(context).inflate(R.layout.card_view, this, true)
@@ -42,18 +48,93 @@ class AnimatedCardView @JvmOverloads constructor(
         cardView.cardElevation = (4 + index * 1).toFloat() * resources.displayMetrics.density
     }
 
-    // TODO: [Задание 1] Добавьте методы для анимации
-    // Подсказка: используйте ObjectAnimator для плавной анимации
+    // Методы для анимации
+    /**
+     * Под раскрытие/сворачивание веера колоды
+     */
+    fun animateToRotation(targetRotation: Float, duration: Long = 300) {
+        rotationObjectAnimator?.cancel()
+        rotationObjectAnimator = ObjectAnimator.ofFloat(
+            this, "rotation", rotation, targetRotation
+        ).apply {
+            this.duration = duration
+            addUpdateListener { rotationAngle = rotation }
+            start()
+        }
+    }
 
-    // TODO: [Задание 1] Добавьте метод для анимации поворота карты (чтобы был плавный эффект раскрытия/закрытия колоды)
-    // fun animateToRotation(targetRotation: Float, duration: Long = 300) { ... }
+    /**
+     * 1 шаг анимации замены карты
+     */
+    fun moveCardRight(onComplete: (() -> Unit)? = null) {
+        val moveDistance = 50f * resources.displayMetrics.density
+        val currentRotationRad = Math.toRadians(rotation.toDouble())
 
-    // TODO: [Задание 5, шаг 1] Добавьте метод для анимации перетасовки карт (первым шагом нижняя карта двигается вправо)
-    // fun moveCardRight(onComplete: (() -> Unit)? = null) { ... }
+        val deltaX = moveDistance * Math.cos(currentRotationRad).toFloat()
+        val deltaY = moveDistance * Math.sin(currentRotationRad).toFloat()
 
-    // TODO: [Задание 5, шаг 2] Добавьте метод для анимации выдвижения нижней карты наверх
-    // fun moveCardToTop(onComplete: (() -> Unit)? = null) { ... }
+        val currentX = this.x
+        val currentY = this.y
 
-    // TODO: [Задание 5, шаг 3] Добавьте анимацию перемещения всей колоды карты в желаемую позицию
-    // fun adjustToFinalPosition(finalRotation: Float, finalZOrder: Int, onComplete: (() -> Unit)? = null) { ... }
-} 
+        val animatorX = ObjectAnimator.ofFloat(this, "x", currentX, currentX + deltaX)
+        val animatorY = ObjectAnimator.ofFloat(this, "y", currentY, currentY + deltaY)
+
+        val animatorSet = AnimatorSet().apply {
+            playTogether(animatorX, animatorY)
+            duration = 300
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    onComplete?.invoke()
+                }
+            })
+        }
+
+        animatorSet.start()
+    }
+
+    /**
+     * 2 шаг анимации замены карты
+     */
+    fun moveCardToTop(onComplete: (() -> Unit)? = null) {
+        val parent = parent as? FrameLayout ?: return
+        val width = 100f * resources.displayMetrics.density
+        val height = 160f * resources.displayMetrics.density
+        val horizontalCenter = parent.width / 2f - width / 2f
+        val verticalCenter = parent.height / 2f - height / 2f
+
+        val horizontalAnimator = ObjectAnimator.ofFloat(this, "x", x, horizontalCenter)
+        val verticalAnimator = ObjectAnimator.ofFloat(this, "y", y, verticalCenter)
+
+        val animatorSet = AnimatorSet().apply {
+            playTogether(horizontalAnimator, verticalAnimator)
+            duration = 300
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    onComplete?.invoke()
+                }
+            })
+        }
+
+        animatorSet.start()
+    }
+
+    /**
+     * 3 шаг анимации замены карты
+     */
+    fun adjustToFinalPosition(
+        finalRotation: Float,
+        finalZOrder: Int,
+        onComplete: (() -> Unit)? = null
+    ) {
+        ObjectAnimator.ofFloat(this, "rotation", rotation, finalRotation).apply {
+            duration = 800
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    setStackPosition(finalZOrder)
+                    onComplete?.invoke()
+                }
+            })
+            start()
+        }
+    }
+}
