@@ -140,9 +140,7 @@ class AnimatedCardStackView @JvmOverloads constructor(
         }
     }
 
-    /**
-     * По конкретной карте
-     */
+
     private fun startCardSwapAnimation(bottomCard: AnimatedCardView) {
         if (isAnimating) return
         isAnimating = true
@@ -150,38 +148,85 @@ class AnimatedCardStackView @JvmOverloads constructor(
         // Сдвиг вправо
         bottomCard.moveCardRight {
             animationStep = 2
+            // Подъём поверх и переод в центральную
             moveCardToTop(bottomCard)
             bottomCard.moveCardToTop {
-                isAnimating = false
-                animationStep = 0
+                //Завершающая
+                animationStep = 3
+                reorderCardsData()
+                animateAllCardsToFinalPositions()
             }
         }
-}
-
-// Простая функция перестановки карт
-fun reorderCards(cards: List<CardData>): List<CardData> {
-    return cards.drop(1) + cards.first()
-}
-
-private fun moveCardToTop(bottomCard: AnimatedCardView) {
-    bottomCard.bringToFront()
-    val maxElevation = (4 + cards.size + 20).toFloat() * resources.displayMetrics.density
-    bottomCard.cardView.cardElevation = maxElevation
-}
-
-fun handleHorizontalEnd(
-    horizontalDragOffset: Float,
-) {
-    Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
-    if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
-        startCardSwapAnimation(cards.firstOrNull() ?: return)
     }
-}
 
-fun handleVerticalEnd(verticalDragOffset: Float) {
-    Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
-    if (verticalDragOffset < -minDragDistance) isRotated = false
-    if (verticalDragOffset > minDragDistance) isRotated = true
-}
+    private fun animateAllCardsToFinalPositions() {
+        var completedAnimations = 0
+        val totalAnimations = cards.size
+
+        cards.forEachIndexed { index, cardView ->
+            val finalRotation = calculateFinalRotation(index)
+
+            cardView.adjustToFinalPosition(finalRotation, index) {
+                completedAnimations++
+                if (completedAnimations == totalAnimations) {
+                    finalizeCardPositions()
+                }
+            }
+        }
+    }
+
+    private fun calculateFinalRotation(cardIndex: Int): Float {
+        val cardCount = cards.size
+        return if (isRotated) {
+            val angleStep = if (cardCount > 1) 180f / (cardCount - 1) else 0f
+            90f - (cardIndex * angleStep)
+        } else {
+            val angleStep = if (cardCount > 1) 45f / (cardCount - 1) else 0f
+            22.5f - (cardIndex * angleStep)
+        }
+    }
+
+    private fun finalizeCardPositions() {
+        cards.forEachIndexed { index, card ->
+            card.setStackPosition(index)
+            val correctRotation = calculateFinalRotation(index)
+            card.rotation = correctRotation
+        }
+        isAnimating = false
+        animationStep = 0
+    }
+
+    private fun reorderCardsData() {
+        val reorderedCards = cardDataList.drop(1) + cardDataList.first()
+        cardDataList = reorderedCards
+
+        val bottomCardView = cards.removeAt(0)
+        cards.add(bottomCardView)
+
+        cards.forEachIndexed { index, cardView ->
+            cardView.setCardData(cardDataList[index])
+        }
+    }
+
+    private fun moveCardToTop(bottomCard: AnimatedCardView) {
+        bottomCard.bringToFront()
+        val maxElevation = (4 + cards.size + 20).toFloat() * resources.displayMetrics.density
+        bottomCard.cardView.cardElevation = maxElevation
+    }
+
+    fun handleHorizontalEnd(
+        horizontalDragOffset: Float,
+    ) {
+        Log.d("gesture_H_", "Fling velx $horizontalDragOffset ")
+        if (horizontalDragOffset < -minDragDistance || horizontalDragOffset > minDragDistance) {
+            startCardSwapAnimation(cards.firstOrNull() ?: return)
+        }
+    }
+
+    fun handleVerticalEnd(verticalDragOffset: Float) {
+        Log.d("gesture_V_ODE", "Fling velY $verticalDragOffset ")
+        if (verticalDragOffset < -minDragDistance) isRotated = false
+        if (verticalDragOffset > minDragDistance) isRotated = true
+    }
 
 }

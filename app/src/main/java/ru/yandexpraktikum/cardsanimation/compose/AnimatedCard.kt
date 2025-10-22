@@ -29,16 +29,26 @@ fun AnimatedCard(
     cardIndex: Int,
     cardData: CardData,
     targetRotation: Float,
+    finalRotation: Float,
     animationStep: Int,
     isAnimating: Boolean,
-    onAnimationStepComplete: ((Int) -> Unit)? = null
+    onAnimationStepComplete: ((Int) -> Unit)? = null,
+    onAnimationComplete: (() -> Unit)? = null,
 ) {
     // для разворота/сворачивания карт
     val animatedRotation by animateFloatAsState(
-        targetValue = targetRotation,
-        animationSpec = tween(durationMillis = 360),
+        targetValue = when {
+            animationStep == 3 -> finalRotation
+            isAnimating -> targetRotation
+            else -> targetRotation
+        },
+        animationSpec = tween(durationMillis = if (animationStep == 3) 300 else 800),
+        finishedListener = {
+            if (animationStep == 3 && isAnimating) onAnimationComplete?.invoke()
+        },
+        label = "rotation"
     )
-
+// для вывода карты на первом этапе и выхода в центр на втором
     val animatedTranslationX by animateFloatAsState(
         targetValue = when {
             isAnimating && animationStep == 1 -> {
@@ -73,7 +83,7 @@ fun AnimatedCard(
         label = "translationY"
     )
 
-    val isElevated: Boolean = isAnimating && animationStep >= 2 && cardIndex == 0
+    val isElevated: Boolean = isAnimating && (animationStep == 2 && cardIndex == 0 ||animationStep == 3 && cardIndex == 3)
 
     Log.d("gesture_card_stage", animationStep.toString())
     Log.d("gesture_is_animating", isAnimating.toString())

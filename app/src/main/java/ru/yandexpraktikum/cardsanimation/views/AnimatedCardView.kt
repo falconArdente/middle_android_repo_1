@@ -79,7 +79,7 @@ class AnimatedCardView @JvmOverloads constructor(
         val animatorX = ObjectAnimator.ofFloat(this, "x", currentX, currentX + deltaX)
         val animatorY = ObjectAnimator.ofFloat(this, "y", currentY, currentY + deltaY)
 
-        val animatorSet = android.animation.AnimatorSet().apply {
+        val animatorSet = AnimatorSet().apply {
             playTogether(animatorX, animatorY)
             duration = 300
             addListener(object : AnimatorListenerAdapter() {
@@ -92,7 +92,9 @@ class AnimatedCardView @JvmOverloads constructor(
         animatorSet.start()
     }
 
-    // TODO: [Задание 5, шаг 2] Добавьте метод для анимации выдвижения нижней карты наверх
+    /**
+     * 2 шаг
+     */
     fun moveCardToTop(onComplete: (() -> Unit)? = null) {
         val parent = parent as? FrameLayout ?: return
         val width = 100f * resources.displayMetrics.density
@@ -115,6 +117,24 @@ class AnimatedCardView @JvmOverloads constructor(
 
         animatorSet.start()
     }
-    // TODO: [Задание 5, шаг 3] Добавьте анимацию перемещения всей колоды карты в желаемую позицию
-    // fun adjustToFinalPosition(finalRotation: Float, finalZOrder: Int, onComplete: (() -> Unit)? = null) { ... }
-} 
+
+    /**
+     * 3 шаг
+     */
+    fun adjustToFinalPosition(
+        finalRotation: Float,
+        finalZOrder: Int,
+        onComplete: (() -> Unit)? = null
+    ) {
+        ObjectAnimator.ofFloat(this, "rotation", rotation, finalRotation).apply {
+            duration = 300
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    setStackPosition(finalZOrder)
+                    onComplete?.invoke()
+                }
+            })
+            start()
+        }
+    }
+}
